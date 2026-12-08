@@ -35,6 +35,14 @@ convention pinned against BHKW fig (1.13) and locked by a green `native_decide`
 test. Build with `lake exe cache get` then `lake build`. The interface for the
 next instances (I2–I8) is [`plans/CONTRACT-I1.md`](plans/CONTRACT-I1.md).
 
+**Layer 0 is done (I2).** `LeanSchur/SixVertex/Hsuper.lean` builds the
+supersymmetric complete homogeneous `hₖ(a|b)` as a `PowerSeries` coefficient
+(division-free generating function, single-pair closed form, `b=0`
+degeneration), and `SkewSchur.lean` defines `s_{λ/μ}(a|b)` as the Jacobi–Trudi
+determinant (with `hₘ=0` for `m<0` as a real obligation, not `ℕ`-truncation).
+Green, `sorry`-free, axioms `[propext, Classical.choice, Quot.sound]`. Interface:
+[`plans/CONTRACT-I2.md`](plans/CONTRACT-I2.md).
+
 ## Robin's theses (local references)
 
 Both are by Robin Langer and directly relevant to the foundation layers:
