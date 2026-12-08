@@ -288,6 +288,103 @@ theorem lgv (hn : 0 < n) (s t : Fin ℓ → Fin M) (ht : StrictMono t) (a : Fin 
           G.weight a := by
   rw [lgv_of_signReversing s t a swap hcancel hfixed hinvol, sum_nonint_signed_eq_family hn ht]
 
+/-! ## The concrete sign-reversing involution (I5b, extension B)
+
+For a bad (intersecting) signed system we find the first row `i₀` and least
+adjacent index `k₀` where the drop condition fails, and swap the two paths'
+column-suffixes strictly above `i₀` (levels `≥ i₀.succ`). This flips the sign
+(the sink permutation gains a transposition), preserves the family weight (a
+per-row exponent-sum identity), and is an involution (`(i₀, k₀)` is preserved,
+because the bad condition at `(i₀, k₀)` survives by monotonicity of the
+swapped-in path). -/
+
+/-- Splice two paths at level `m`: `p`'s columns strictly below `m`, `q`'s at and
+above. -/
+def spliceCol (p q : Path n M) (m : Fin (n + 1)) : Fin (n + 1) → Fin M :=
+  fun j => if j < m then p.col j else q.col j
+
+lemma spliceCol_mono (p q : Path n M) (m : Fin (n + 1))
+    (hbdry : ∀ j, j < m → ∀ j', m ≤ j' → p.col j ≤ q.col j') :
+    Monotone (spliceCol p q m) := by
+  intro a b hab
+  simp only [spliceCol]
+  by_cases ha : a < m
+  · by_cases hb : b < m
+    · rw [if_pos ha, if_pos hb]; exact p.mono hab
+    · rw [if_pos ha, if_neg hb]; exact hbdry a ha b (not_lt.mp hb)
+  · have hb : ¬ b < m := fun h => ha (lt_of_le_of_lt hab h)
+    rw [if_neg ha, if_neg hb]; exact q.mono hab
+
+/-- Source of a splice (needs `0 < m`): the low path's source. -/
+lemma spliceCol_zero (p q : Path n M) {m : Fin (n + 1)} (hm : 0 < m) :
+    spliceCol p q m 0 = p.col 0 := by
+  simp only [spliceCol]; rw [if_pos hm]
+
+/-- Sink of a splice (needs `m ≤ last`): the high path's sink. -/
+lemma spliceCol_last (p q : Path n M) {m : Fin (n + 1)} :
+    spliceCol p q m (Fin.last n) = q.col (Fin.last n) := by
+  simp only [spliceCol]; rw [if_neg (not_lt.mpr (Fin.le_last m))]
+
+/-- The spliced path as a bundled `Path`. -/
+def splicePath (p q : Path n M) (m : Fin (n + 1))
+    (hbdry : ∀ j, j < m → ∀ j', m ≤ j' → p.col j ≤ q.col j') : Path n M :=
+  ⟨spliceCol p q m, spliceCol_mono p q m hbdry⟩
+
+/-- **First drop-violation.** For a bad family: the least row `i₀` and least
+adjacent index `k₀` at which the drop condition fails, together with: the
+violation at `(i₀, k₀)`, that all rows below `i₀` are good, and all adjacent
+indices below `k₀` at row `i₀` are good. -/
+lemma exists_firstBad {s t : Fin ℓ → Fin M} {F : SignedSystem n s t} (hbad : ¬ Nonint F) :
+    ∃ (i₀ : Fin n) (k₀ : Fin ℓ) (h₁ : (k₀ : ℕ) + 1 < ℓ),
+      (F.2 ⟨k₀ + 1, h₁⟩).1.col i₀.castSucc ≤ (F.2 k₀).1.col i₀.succ ∧
+      (∀ i : Fin n, i < i₀ → ∀ k k' : Fin ℓ, k < k' →
+        (F.2 k).1.col i.succ < (F.2 k').1.col i.castSucc) ∧
+      (∀ (k : Fin ℓ) (hk : (k : ℕ) + 1 < ℓ), (k : ℕ) < k₀ →
+        (F.2 k).1.col i₀.succ < (F.2 ⟨k + 1, hk⟩).1.col i₀.castSucc) := by
+  sorry
+
+/-- The sign-reversing column-suffix swap on bad signed systems. -/
+noncomputable def columnSwap {s t : Fin ℓ → Fin M} (hs : StrictMono s)
+    (G : {F : SignedSystem n s t // ¬ Nonint F}) :
+    {F : SignedSystem n s t // ¬ Nonint F} :=
+  let e := exists_firstBad G.2
+  let i₀ := e.choose
+  let k₀ := e.choose_spec.choose
+  let h₁ := e.choose_spec.choose_spec.choose
+  let τ : Equiv.Perm (Fin ℓ) := Equiv.swap k₀ (⟨k₀ + 1, h₁⟩ : Fin ℓ)
+  ⟨⟨G.1.1 * τ, fun i => ⟨splicePath (G.1.2 i).1 (G.1.2 (τ i)).1 i₀.succ (by sorry),
+      by sorry, by sorry⟩⟩, by sorry⟩
+
+/-- The swap reverses sign and preserves weight, so paired weights cancel. -/
+lemma columnSwap_cancel {s t : Fin ℓ → Fin M} (hs : StrictMono s) (a : Fin n → R)
+    (G : {F : SignedSystem n s t // ¬ Nonint F}) :
+    signedWeight s t a G.1 + signedWeight s t a (columnSwap hs G).1 = 0 := by
+  sorry
+
+/-- The swap has no fixed points (it alters the sink permutation). -/
+lemma columnSwap_fixed {s t : Fin ℓ → Fin M} (hs : StrictMono s) (a : Fin n → R)
+    (G : {F : SignedSystem n s t // ¬ Nonint F}) :
+    signedWeight s t a G.1 ≠ 0 → columnSwap hs G ≠ G := by
+  sorry
+
+/-- The swap is an involution (the first-violation `(i₀, k₀)` is preserved). -/
+lemma columnSwap_invol {s t : Fin ℓ → Fin M} (hs : StrictMono s)
+    (G : {F : SignedSystem n s t // ¬ Nonint F}) :
+    columnSwap hs (columnSwap hs G) = G := by
+  sorry
+
+/-- **LGV, unconditional** (for `0 < n`, strictly monotone sources and sinks):
+the determinant of the single-path matrix is the sum over I3's non-intersecting
+path families with the prescribed endpoints. -/
+theorem lgv_unconditional {s t : Fin ℓ → Fin M} (hn : 0 < n) (hs : StrictMono s) (ht : StrictMono t)
+    (a : Fin n → R) :
+    (pathMatrix s t a).det
+      = ∑ G ∈ Finset.univ.filter
+          (fun G : PathFamily n M ℓ => G.Nonintersecting ∧ G.sources = s ∧ G.sinks = t),
+          G.weight a :=
+  lgv hn s t ht a (columnSwap hs) (columnSwap_cancel hs a) (columnSwap_fixed hs a)
+    (columnSwap_invol hs)
+
 /-! ## Teeth
 
 A `ℓ = 1` sanity check: the `1 × 1` determinant is its single entry — the weighted
