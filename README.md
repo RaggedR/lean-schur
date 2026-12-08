@@ -57,10 +57,14 @@ builds the Lindström–Gessel–Viennot collapse for I3's paths: `det_pathMatri
 expands `det` of the single-path matrix as a signed sum over all path systems
 (`Matrix.det_apply` + `Fintype.prod_sum`), and `lgv_of_signReversing` cancels the
 intersecting systems — reducing LGV to a single geometric obligation, a
-sign-reversing involution, taken as a hypothesis. Green, `sorry`-free, axioms
-`[propext, Classical.choice, Quot.sound]`. The concrete involution (a
-first-crossing column-suffix swap; weight-invariant by an exponent-sum identity)
-and the general-position collapse to I3's `PathFamily` are deferred to I5b.
+sign-reversing involution, taken as a hypothesis. The general-position collapse
+to I3's `PathFamily` is done too: `lgv` states `det = Σ` over non-intersecting
+families with the prescribed endpoints (via "a strictly monotone permutation is
+the identity"), conditional only on that involution. Green, `sorry`-free, axioms
+`[propext, Classical.choice, Quot.sound]`. The one remaining piece for an
+unconditional result — the concrete first-crossing column-suffix swap
+(weight-invariant by an exponent-sum identity; needs the careful Gessel–Viennot
+choice, as the naive one is not involutive) — is deferred to I5b.
 Interface: [`plans/CONTRACT-I5.md`](plans/CONTRACT-I5.md).
 
 ## Robin's theses (local references)

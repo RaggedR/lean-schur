@@ -1,16 +1,17 @@
 # Contract out — I5 (Lindström–Gessel–Viennot determinant collapse)
 
-**Status: Phase 1 DONE, `sorry`-free.** `lake build` is green (8665 jobs).
-`#print axioms` on all three headline results = `[propext, Classical.choice,
+**Status: Phase 1 + extension A DONE, `sorry`-free.** `lake build` is green (8665
+jobs). `#print axioms` on every headline result = `[propext, Classical.choice,
 Quot.sound]` — no `sorryAx`, no `native_decide` axiom. Everything is in
 `LeanSchur/SixVertex/LGV.lean`, namespace `LeanSchur.SixVertex`, `R` any
 `CommRing`. Read this plus your section of `WORK-BREAKDOWN-1.md`.
 
-Phase 1 is the **reusable determinant engine**: it reduces LGV to a single
-geometric obligation — a sign-reversing involution on the intersecting path
-systems — which it takes as a hypothesis. The concrete involution and the
-general-position collapse to I3's `PathFamily` are **deferred to I5b** (spec
-below), in the project's slice-and-defer style (cf. I3's `b = 0` slice).
+The file reduces LGV to a **single** geometric obligation — a sign-reversing
+involution on the intersecting path systems — taken as a hypothesis, and already
+states the result in I3's `PathFamily` vocabulary (the acceptance-test shape) via
+the general-position collapse. The **only** thing left for an unconditional `lgv`
+is constructing that involution (**extension B**, still open — spec below), in
+the project's slice-and-defer style (cf. I3's `b = 0` slice).
 
 ---
 
@@ -78,6 +79,28 @@ theorem lgv_of_signReversing (s t : Fin ℓ → Fin M) (a : Fin n → R)
     (hinvol  : ∀ F, swap (swap F) = F) :
     (pathMatrix s t a).det
       = ∑ F ∈ Finset.univ.filter (fun F : SignedSystem n s t => Nonint F), signedWeight s t a F
+
+/-- A strictly monotone permutation of `Fin ℓ` is the identity. -/
+lemma perm_eq_one_of_strictMono {ℓ} {σ : Equiv.Perm (Fin ℓ)}
+    (hσ : StrictMono (σ : Fin ℓ → Fin ℓ)) : σ = 1
+/-- A non-intersecting system with strictly monotone sinks has `σ = 1`. -/
+lemma signedSystem_perm_eq_one {s t} (ht : StrictMono t) {F} (hF : Nonint F) : F.1 = 1
+
+/-- **General-position collapse**: signed non-intersecting-system sum = unsigned
+I3-`PathFamily` sum with the prescribed endpoints. -/
+lemma sum_nonint_signed_eq_family {s t} (ht : StrictMono t) (a) :
+    ∑ F ∈ Finset.univ.filter (fun F : SignedSystem n s t => Nonint F), signedWeight s t a F
+      = ∑ G ∈ Finset.univ.filter (fun G : PathFamily n M ℓ =>
+          G.Nonintersecting ∧ G.sources = s ∧ G.sinks = t), G.weight a
+
+/-- **LGV in `PathFamily` form** (conditional on the involution + strict-mono
+endpoints) — the acceptance-test shape. -/
+theorem lgv (s t : Fin ℓ → Fin M) (ht : StrictMono t) (a : Fin n → R)
+    (swap : {F : SignedSystem n s t // ¬ Nonint F} → {F : SignedSystem n s t // ¬ Nonint F})
+    (hcancel …) (hfixed …) (hinvol …) :
+    (pathMatrix s t a).det
+      = ∑ G ∈ Finset.univ.filter (fun G : PathFamily n M ℓ =>
+          G.Nonintersecting ∧ G.sources = s ∧ G.sinks = t), G.weight a
 ```
 
 Teeth: an `ℓ = 1` `example` (via `Matrix.det_fin_one`) pins the `pathMatrix`
@@ -85,17 +108,24 @@ entry convention independently of the collapse.
 
 ---
 
-## Deferred to I5b (the rest of Lemma 3.1) — with a concrete roadmap
+## Deferred to I5b — extension B only (extension A is now DONE above)
 
 ### (B) The concrete sign-reversing involution — the hard geometric core
 Supply the `swap` that `lgv_of_signReversing` consumes, making the headline
 **unconditional**. On I3's `Path` (a monotone `col : Fin (n+1) → Fin M`):
 
-- For a bad (intersecting) signed system, take `i₀` = least level and `k₀` =
-  least index with `(family F k₀).col i₀ ≥ (family F (k₀+1)).col i₀` (`Nat.find`
-  over the decidable failure of per-level strict order), and exchange the two
-  paths' `col`-suffixes at levels `≥ i₀`; equivalently post-compose `σ` with the
-  adjacent transposition `Equiv.swap k₀ (k₀+1)` (so `sign` flips).
+- For a bad (intersecting) signed system, take `i₀` = least level where per-level
+  strict order fails (`Nat.find`), and a canonical inverted pair `(k₀, j₀)` at
+  `i₀`; exchange the two paths' `col`-suffixes at levels `≥ i₀`, equivalently
+  post-compose `σ` with `Equiv.swap k₀ j₀` (so `sign` flips).
+- **WARNING — the naive pair choice is NOT involutive.** Taking `(k₀, k₀+1)` =
+  the least *adjacent* inversion fails: e.g. columns `(3,2,2)` → swap at `0` →
+  `(2,3,2)`, whose least adjacent inversion is now at index `1`, and swapping
+  *that* gives `(2,2,3) ≠ (3,2,2)`. You need the careful Gessel–Viennot choice
+  (first index involved in *any* inversion, paired with a canonically chosen
+  partner, with equal-column ties = shared vertices handled), whose involutivity
+  proof is the real content (~2 pages on paper). This is why B is a dedicated
+  multi-session effort, not a quick add.
 - **Monotonicity of the splice** holds: strict order holds below `i₀`, so the
   spliced `col` steps up across the cut.
 - **Weight preservation is an exponent identity, not a geometric one.**
@@ -105,28 +135,17 @@ Supply the `swap` that `lgv_of_signReversing` consumes, making the headline
   `aᵢ^x·aᵢ^y = aᵢ^(x+y)` makes `∏family weight` invariant — **no shared-vertex
   hypothesis needed**. This is why the column model is friendlier than a generic
   DAG. (Watch `Fin M` truncated `Nat` subtraction in the `col` arithmetic.)
-- Fixed-point-free on nonzero weight, and involutive (`i₀`, `k₀` are invariant
-  under the swap). The `i₀`/`k₀` bookkeeping is the real variance.
+- Then: cancel/fixed-point-free/involutive for the GV choice. The involutivity
+  bookkeeping (that the chosen `(i₀, k₀, j₀)` is preserved by the swap) is the
+  real variance — the whole point of the warning above.
 
-### (A) General-position collapse to I3's `PathFamily`
-State LGV in I3's own vocabulary. Add, for `hs : StrictMono s`, `ht : StrictMono t`:
-```lean
-theorem lgv (hs : StrictMono s) (ht : StrictMono t) (a) (swap + 3 props) :
-    (pathMatrix s t a).det
-      = ∑ F ∈ Finset.univ.filter (fun F : PathFamily n M ℓ =>
-          F.Nonintersecting ∧ F.sources = s ∧ F.sinks = t), F.weight a
-```
-Route (all tools verified present at this pin):
-1. `perm_eq_one_of_strictMono : StrictMono (σ : Perm (Fin ℓ)) → σ = 1`, via
-   `StrictMono.orderIsoOfSurjective σ hσ σ.surjective : Fin ℓ ≃o Fin ℓ` and
-   `Unique (Fin ℓ ≃o Fin ℓ)` (`unique_of_wellFoundedLT`, `Mathlib/Order/Hom/Set.lean`);
-   or the `StrictMono.le_apply` double inequality.
-2. A non-intersecting signed system has `σ = 1`: at level `Fin.last n` the
-   non-intersecting condition says `fun i => t (σ i)` is `StrictMono`, so with
-   `ht.lt_iff_lt` get `StrictMono σ`, then (1). Hence `signedWeight = family.weight`.
-3. `Finset.sum_bij'` between `{nonint signed systems}` and
-   `{plain families : Nonintersecting ∧ sources = s ∧ sinks = t}` (forward:
-   `SignedSystem.family`; inverse: `⟨1, fun i => ⟨F' i, …⟩⟩`).
+### (A) General-position collapse — DONE (in `LGV.lean`)
+`perm_eq_one_of_strictMono`, `signedSystem_perm_eq_one`, `signedSystem_eq`,
+`sum_nonint_signed_eq_family`, and `lgv` are proved, `sorry`-free. So once B
+supplies the involution, `lgv` is immediately unconditional in I3's `PathFamily`
+vocabulary. (Route taken: `StrictMono.orderIsoOfSurjective` + `Unique (Fin ℓ ≃o
+Fin ℓ)` for σ=1; `ht.lt_iff_lt` to get `StrictMono σ` from level `n`;
+`Finset.sum_bij` with a `signedSystem_eq` injectivity helper.)
 
 ---
 
