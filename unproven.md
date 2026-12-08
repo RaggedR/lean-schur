@@ -246,3 +246,14 @@ before encoding anything.
   Theorem 1.6 later.
 - Avoid **D1** (BBF Thm 9's proof); use Hardt's corrected version if the
   domain-wall factor is ever needed.
+
+## Progress (keep current)
+
+- **2026-12-08 — I3, b=0 slice landed.** `Z_eq_nonintersecting_sum` is machine-
+  checked at `b = 0` (`LeanSchur/SixVertex/Paths.lean`, sorry-free; axioms
+  `propext, Classical.choice, Quot.sound`). At `b = 0` the crossing vertex ω₂ has
+  weight `b = 0`, so the paths-bijection step of Lemma 2.2 needs **no** free-fermion
+  resolution — it is a sum restriction dropping zero terms. **Residual Lemma-2.2
+  risk is now isolated to the `b ≠ 0` crossing resolution** (Naprienko Prop A.2),
+  needed only for M2 (I7), plus the explicit config↔`PathFamily` bijection (I3b).
+  See `plans/CONTRACT-I3.md`.

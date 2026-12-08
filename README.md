@@ -35,6 +35,15 @@ convention pinned against BHKW fig (1.13) and locked by a green `native_decide`
 test. Build with `lake exe cache get` then `lake build`. The interface for the
 next instances (I2–I8) is [`plans/CONTRACT-I1.md`](plans/CONTRACT-I1.md).
 
+**I3 (b=0 slice) done.** [`LeanSchur/SixVertex/Paths.lean`](LeanSchur/SixVertex/Paths.lean)
+proves `Z_eq_nonintersecting_sum` at `b = 0` (the recommended M1 target): at `b = 0`
+the crossing vertex ω₂ has weight `b = 0`, so every nonzero-weight config is already
+non-intersecting and `Z` collapses to a sum over non-intersecting path families —
+a `Finset.sum_subset` dropping zero terms, no free-fermion resolution needed. Adds
+the `Path` / `PathFamily` vocabulary for I4/I5. The `b ≠ 0` crossing resolution and
+the explicit config↔family bijection are deferred (I7 / I3b). Interface:
+[`plans/CONTRACT-I3.md`](plans/CONTRACT-I3.md).
+
 **Layer 0 is done (I2).** `LeanSchur/SixVertex/Hsuper.lean` builds the
 supersymmetric complete homogeneous `hₖ(a|b)` as a `PowerSeries` coefficient
 (division-free generating function, single-pair closed form, `b=0`
