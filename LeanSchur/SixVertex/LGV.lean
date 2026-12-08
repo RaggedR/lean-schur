@@ -196,18 +196,25 @@ lemma perm_eq_one_of_strictMono {ℓ : ℕ} {σ : Equiv.Perm (Fin ℓ)}
 /-- A non-intersecting signed system with strictly monotone sinks realises the
 identity permutation: the sink columns `fun k => t (σ k)` are strictly increasing
 (level `n` of the non-intersecting condition), and `t` is order-reflecting. -/
-lemma signedSystem_perm_eq_one {s t : Fin ℓ → Fin M} (ht : StrictMono t)
+lemma signedSystem_perm_eq_one {s t : Fin ℓ → Fin M} (hn : 0 < n) (ht : StrictMono t)
     {F : SignedSystem n s t} (hF : Nonint F) : F.1 = 1 := by
   apply perm_eq_one_of_strictMono
-  have hlast : StrictMono (fun k => (SignedSystem.family F k).col (Fin.last n)) :=
-    hF (Fin.last n)
+  set i₀ : Fin n := ⟨n - 1, by omega⟩ with hi₀
+  have hsucc : i₀.succ = Fin.last n := by
+    apply Fin.ext; simp only [Fin.val_succ, Fin.val_last, hi₀]; omega
+  -- sinks (level `n`) are strictly increasing, from the drop condition at the last row
+  have hsink : StrictMono (fun k => (SignedSystem.family F k).col (Fin.last n)) := by
+    intro k k' hkk'
+    have hd := hF i₀ k k' hkk'
+    rw [hsucc] at hd
+    exact lt_of_lt_of_le hd ((SignedSystem.family F k').mono (Fin.le_last _))
   have hkey : (fun k => (SignedSystem.family F k).col (Fin.last n))
       = (fun k => t (F.1 k)) := by
     funext k
     simpa [SignedSystem.family, Path.sink] using (F.2 k).2.2
-  rw [hkey] at hlast
+  rw [hkey] at hsink
   intro a b hab
-  exact ht.lt_iff_lt.mp (hlast hab)
+  exact ht.lt_iff_lt.mp (hsink hab)
 
 /-- Equality of signed systems from equal permutations and equal underlying paths
 (the subtype proofs are irrelevant). -/
@@ -225,7 +232,7 @@ lemma signedSystem_eq {s t : Fin ℓ → Fin M} {F F' : SignedSystem n s t}
 over non-intersecting systems is the unsigned sum over I3's non-intersecting
 `PathFamily`s with the prescribed endpoints. Each term has `σ = 1` (so `sign = 1`)
 and maps to its underlying family. -/
-lemma sum_nonint_signed_eq_family {s t : Fin ℓ → Fin M} (ht : StrictMono t)
+lemma sum_nonint_signed_eq_family {s t : Fin ℓ → Fin M} (hn : 0 < n) (ht : StrictMono t)
     (a : Fin n → R) :
     ∑ F ∈ Finset.univ.filter (fun F : SignedSystem n s t => Nonint F), signedWeight s t a F
       = ∑ G ∈ Finset.univ.filter
@@ -237,7 +244,7 @@ lemma sum_nonint_signed_eq_family {s t : Fin ℓ → Fin M} (ht : StrictMono t)
     intro F hF
     rw [Finset.mem_filter] at hF ⊢
     have hNonint : Nonint F := hF.2
-    have hσ1 : F.1 = 1 := signedSystem_perm_eq_one ht hNonint
+    have hσ1 : F.1 = 1 := signedSystem_perm_eq_one hn ht hNonint
     refine ⟨Finset.mem_univ _, hNonint, ?_, ?_⟩
     · funext k; exact (F.2 k).2.1
     · funext k
@@ -247,8 +254,8 @@ lemma sum_nonint_signed_eq_family {s t : Fin ℓ → Fin M} (ht : StrictMono t)
   case inj =>
     intro F₁ h₁ F₂ h₂ hfam
     rw [Finset.mem_filter] at h₁ h₂
-    have e1 : F₁.1 = 1 := signedSystem_perm_eq_one ht h₁.2
-    have e2 : F₂.1 = 1 := signedSystem_perm_eq_one ht h₂.2
+    have e1 : F₁.1 = 1 := signedSystem_perm_eq_one hn ht h₁.2
+    have e2 : F₂.1 = 1 := signedSystem_perm_eq_one hn ht h₂.2
     refine signedSystem_eq (e1.trans e2.symm) (fun k => ?_)
     exact congrFun hfam k
   case surj =>
@@ -261,7 +268,7 @@ lemma sum_nonint_signed_eq_family {s t : Fin ℓ → Fin M} (ht : StrictMono t)
   case hw =>
     intro F hF
     rw [Finset.mem_filter] at hF
-    have hσ1 : F.1 = 1 := signedSystem_perm_eq_one ht hF.2
+    have hσ1 : F.1 = 1 := signedSystem_perm_eq_one hn ht hF.2
     have hsign : Perm.sign F.1 = 1 := by rw [hσ1]; simp
     rw [signedWeight, hsign, one_smul]
     rfl
@@ -270,7 +277,7 @@ lemma sum_nonint_signed_eq_family {s t : Fin ℓ → Fin M} (ht : StrictMono t)
 monotone sources and sinks and a sign-reversing involution on the intersecting
 systems, the determinant of the single-path matrix is the sum over I3's
 non-intersecting path families with the prescribed endpoints. -/
-theorem lgv (s t : Fin ℓ → Fin M) (ht : StrictMono t) (a : Fin n → R)
+theorem lgv (hn : 0 < n) (s t : Fin ℓ → Fin M) (ht : StrictMono t) (a : Fin n → R)
     (swap : {F : SignedSystem n s t // ¬ Nonint F} → {F : SignedSystem n s t // ¬ Nonint F})
     (hcancel : ∀ F, signedWeight s t a F.1 + signedWeight s t a (swap F).1 = 0)
     (hfixed : ∀ F, signedWeight s t a F.1 ≠ 0 → swap F ≠ F)
@@ -279,7 +286,7 @@ theorem lgv (s t : Fin ℓ → Fin M) (ht : StrictMono t) (a : Fin n → R)
       = ∑ G ∈ Finset.univ.filter
           (fun G : PathFamily n M ℓ => G.Nonintersecting ∧ G.sources = s ∧ G.sinks = t),
           G.weight a := by
-  rw [lgv_of_signReversing s t a swap hcancel hfixed hinvol, sum_nonint_signed_eq_family ht]
+  rw [lgv_of_signReversing s t a swap hcancel hfixed hinvol, sum_nonint_signed_eq_family hn ht]
 
 /-! ## Teeth
 

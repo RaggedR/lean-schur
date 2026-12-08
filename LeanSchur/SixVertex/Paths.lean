@@ -151,12 +151,21 @@ abbrev PathFamily (n M ℓ : ℕ) := Fin ℓ → Path n M
 
 namespace PathFamily
 
-/-- A path family is **non-intersecting** when, at every vertical level, the paths
-occupy strictly increasing columns — the Lindström–Gessel–Viennot vertex-disjoint
-condition. For down-right paths this holds at every level iff it holds nowhere two
-paths cross. -/
+/-- A path family is **non-intersecting** (Lindström–Gessel–Viennot
+vertex-disjoint) when, in every row `i`, the lower path's *bottom* column stays
+strictly left of the upper path's *top* column: `(F k).col i.succ < (F k').col
+i.castSucc` for `k < k'`. This "staircase"/drop condition is what forbids paths
+*touching* between levels, not merely being ordered at each level.
+
+**Note (correction).** This was previously stated as per-level strict order
+`∀ i, StrictMono (k ↦ (F k).col i)`, which is **too weak**: e.g. the paths
+`0→1` and `1→2` are strictly ordered at every level yet touch at column 1, and
+counting such families breaks the LGV determinant identity (`det = 0` but the
+family sum `≠ 0`; concretely `s₍₁,₁₎` of one variable is `0`). The drop condition
+below is the correct one, and it implies per-level strict order for `n ≥ 1`
+(by monotonicity: `col_k i < col_k i.succ < col_{k'} i`). -/
 def Nonintersecting {ℓ : ℕ} (F : PathFamily n M ℓ) : Prop :=
-  ∀ i : Fin (n + 1), StrictMono (fun k => (F k).col i)
+  ∀ (i : Fin n) (k k' : Fin ℓ), k < k' → (F k).col i.succ < (F k').col i.castSucc
 
 /-- The source columns of a family (its top-boundary occupied columns). -/
 def sources {ℓ : ℕ} (F : PathFamily n M ℓ) : Fin ℓ → Fin M := fun k => (F k).source
