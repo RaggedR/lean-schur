@@ -110,6 +110,14 @@ entry convention independently of the collapse.
 
 ## Deferred to I5b — extension B only (extension A is now DONE above)
 
+**→ See [`HANDOVER-I5b.md`](HANDOVER-I5b.md) for the full plan**, and branch
+`i5b-involution-wip` for the validated scaffold (the entire unconditional
+`lgv_unconditional` architecture, compiling end-to-end with `sorry` only in six
+analytic obligations). The predicate bug is fixed on `main`; the involution's
+correct construction (swap suffixes above the first bad row; canonical
+first-bad selection ⇒ involutive) is worked out there. The notes below are the
+original sketch, superseded by the handover.
+
 ### (B) The concrete sign-reversing involution — the hard geometric core
 Supply the `swap` that `lgv_of_signReversing` consumes, making the headline
 **unconditional**. On I3's `Path` (a monotone `col : Fin (n+1) → Fin M`):

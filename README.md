@@ -61,11 +61,15 @@ sign-reversing involution, taken as a hypothesis. The general-position collapse
 to I3's `PathFamily` is done too: `lgv` states `det = Σ` over non-intersecting
 families with the prescribed endpoints (via "a strictly monotone permutation is
 the identity"), conditional only on that involution. Green, `sorry`-free, axioms
-`[propext, Classical.choice, Quot.sound]`. The one remaining piece for an
-unconditional result — the concrete first-crossing column-suffix swap
-(weight-invariant by an exponent-sum identity; needs the careful Gessel–Viennot
-choice, as the naive one is not involutive) — is deferred to I5b.
-Interface: [`plans/CONTRACT-I5.md`](plans/CONTRACT-I5.md).
+`[propext, Classical.choice, Quot.sound]`. (The non-crossing predicate itself was
+corrected here — per-level strict order was too weak; see `Paths.lean`.) The one
+remaining piece for an unconditional result — the concrete sign-reversing
+involution (swap column-suffixes above the first bad row; weight-invariant by an
+exponent-sum identity; canonical first-bad selection makes it involutive) — is
+fully architected and type-checks (compiling with `sorry` in six analytic
+obligations) on branch `i5b-involution-wip`, with the plan in
+[`plans/HANDOVER-I5b.md`](plans/HANDOVER-I5b.md). Interface:
+[`plans/CONTRACT-I5.md`](plans/CONTRACT-I5.md).
 
 ## Robin's theses (local references)
 
