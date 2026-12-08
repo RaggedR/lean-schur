@@ -6,3 +6,4 @@ import LeanSchur.SixVertex.Examples
 import LeanSchur.SixVertex.Hsuper
 import LeanSchur.SixVertex.SkewSchur
 import LeanSchur.SixVertex.SinglePath
+import LeanSchur.SixVertex.LGV

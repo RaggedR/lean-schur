@@ -52,6 +52,17 @@ determinant (with `hₘ=0` for `m<0` as a real obligation, not `ℕ`-truncation)
 Green, `sorry`-free, axioms `[propext, Classical.choice, Quot.sound]`. Interface:
 [`plans/CONTRACT-I2.md`](plans/CONTRACT-I2.md).
 
+**LGV engine done (I5, Phase 1).** [`LeanSchur/SixVertex/LGV.lean`](LeanSchur/SixVertex/LGV.lean)
+builds the Lindström–Gessel–Viennot collapse for I3's paths: `det_pathMatrix_eq_sum_signedSystem`
+expands `det` of the single-path matrix as a signed sum over all path systems
+(`Matrix.det_apply` + `Fintype.prod_sum`), and `lgv_of_signReversing` cancels the
+intersecting systems — reducing LGV to a single geometric obligation, a
+sign-reversing involution, taken as a hypothesis. Green, `sorry`-free, axioms
+`[propext, Classical.choice, Quot.sound]`. The concrete involution (a
+first-crossing column-suffix swap; weight-invariant by an exponent-sum identity)
+and the general-position collapse to I3's `PathFamily` are deferred to I5b.
+Interface: [`plans/CONTRACT-I5.md`](plans/CONTRACT-I5.md).
+
 ## Robin's theses (local references)
 
 Both are by Robin Langer and directly relevant to the foundation layers:
