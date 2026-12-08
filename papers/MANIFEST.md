@@ -40,6 +40,17 @@ the free-fermion / vertex-model machinery.
 | 1110.6703 | Wheeler | Free fermions in classical and quantum integrable models (PhD thesis, adv. Zinn-Justin / Foda) | — |
 | 0809.2138 | Foda, Wheeler | Hall–Littlewood plane partitions and KP | — |
 
+## Tier 3 — Lindström–Gessel–Viennot references (for I5b)
+
+Not cited by BHKW, but direct expositions of the sign-reversing tail-swap
+involution that I5b must formalise (see [`../plans/HANDOVER-I5b.md`](../plans/HANDOVER-I5b.md)).
+Downloaded 2026-12-08.
+
+| arXiv | Authors | Title | BHKW |
+|-------|---------|-------|------|
+| 1010.3860 | Fulmek | Viewing determinants as nonintersecting lattice paths yields classical determinantal identities bijectively | — |
+| 2305.11730 | Albion | Skew symplectic and orthogonal characters through lattice paths | — |
+
 ## Not on arXiv (consult elsewhere if needed)
 
 BHKW references that are books / old journal papers with no arXiv preprint:

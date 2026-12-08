@@ -38,12 +38,13 @@ intersection involution, not the exact encoding.
   Naprienko **Appendix A** (the source `Z(𝔖_{λ/μ}) = det Z(…)` step); also
   `papers/notes/hardt.md` (Prop 5.4). These are the citations BHKW/our Plan 1
   actually lean on — start here.
-- **arXiv, re-search and skim** (the user asked for this step explicitly):
-  - [arXiv:1010.3860](https://arxiv.org/abs/1010.3860) — "Viewing determinants
-    as nonintersecting lattice paths…" — a clean *bijective/involution*
-    exposition of the Jacobi–Trudi case; closest in spirit to what to formalize.
-  - [arXiv:2305.11730](https://arxiv.org/abs/2305.11730) — skew characters via
-    lattice paths; uses the tail-swap involution explicitly.
+- **Downloaded into `../papers/`** (so you don't need the network):
+  - [`fulmek-determinants-nonintersecting-lattice-paths-bijectively-1010.3860.pdf`](../papers/fulmek-determinants-nonintersecting-lattice-paths-bijectively-1010.3860.pdf)
+    (Fulmek) — a clean *bijective/involution* exposition of the Jacobi–Trudi
+    case; **closest in spirit to what to formalize** — read this one first.
+  - [`albion-skew-symplectic-orthogonal-characters-lattice-paths-2305.11730.pdf`](../papers/albion-skew-symplectic-orthogonal-characters-lattice-paths-2305.11730.pdf)
+    (Albion) — skew characters via lattice paths; uses the tail-swap involution
+    explicitly.
   - [Wikipedia: Lindström–Gessel–Viennot lemma](https://en.wikipedia.org/wiki/Lindström–Gessel–Viennot_lemma)
     — the involution figure (swap tails at the first intersection) is the
     clearest one-screen picture of fact 3.
