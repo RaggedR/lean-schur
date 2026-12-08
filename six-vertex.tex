@@ -1,0 +1,245 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black}
+
+\newcommand{\Lam}{\Lambda}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\ket}[1]{\lvert #1 \rangle}
+\newcommand{\bra}[1]{\langle #1 \rvert}
+\newcommand{\sk}[2]{s_{#1/#2}}
+\newcommand{\hh}{h}
+\DeclareMathOperator{\Weight}{wt}
+
+\title{\bf The finite six-vertex model and the skew Schur polynomial\\[2pt]
+\large What we are going to verify in Lean, in English}
+\author{lean-schur \;\textbullet\; Plan 1 orientation}
+\date{8 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This note explains, in words and with no Lean, the first theorem we intend to
+formalise: that the partition function of a finite asymmetric six-vertex model
+equals a supersymmetric skew Schur polynomial, i.e.\ Corollary 1.5 of
+Brubaker--Hardt--Korff--Wood (\texttt{arXiv:2612.07760}). It says what the model
+is, what the theorem claims, and what shape the proof takes. A companion note,
+\texttt{six-vertex-machine.pdf}, breaks the same result into the exact little
+lemmas we will prove in Lean and shows how they compose. The mathematical
+content here is drawn from the main paper's \S3 together with a reading of the
+reference literature (Zinn-Justin, Korff, Brubaker--Bump--Friedberg,
+Bump--McNamara--Nakasuji, Aggarwal--Borodin--Petrov--Wheeler, Naprienko, Hardt,
+Jing--Rozhkovskaya); see \texttt{papers/notes/} for the per-paper digests.
+\end{abstract}
+
+\section{The one-sentence statement}
+
+Lay $n$ rows of a square lattice. Decorate the edges with coloured stones
+according to a short list of local rules, give each decorated vertex a weight,
+and add up the weights of every legal decoration. The number you get is a
+determinant of complete homogeneous symmetric functions --- a skew Schur
+polynomial. That equality is the theorem.
+
+In symbols, for partitions $\lambda, \mu$ and $n \ge 1$,
+\[
+  Z_{\lambda/\mu}(a_1,\dots,a_n \mid b_1,\dots,b_n)
+  \;=\; \sk{\lambda}{\mu}(a \mid b)
+  \;=\; \det\bigl( \hh_{\lambda_i - \mu_j - i + j}(a\mid b) \bigr)_{1 \le i,j \le \ell},
+\]
+where the ``supersymmetric'' complete homogeneous functions $\hh_n(a\mid b)$ are
+read off the single generating function
+\[
+  \prod_{i=1}^{n} \frac{1 + z\,b_i}{1 - z\,a_i}
+  \;=\; \sum_{n \ge 0} z^n\, \hh_n(a\mid b).
+\]
+This is the paper's Corollary 1.5 (their equations 1.18--1.19). The right-hand
+determinant is the classical Jacobi--Trudi identity; the content of the theorem
+is that the \emph{left}-hand lattice sum equals it.
+
+\section{The model}
+
+\subsection{Lattice and stones}
+The lattice is $[1,n] \times \Z$: $n$ rows, columns indexed by all integers.
+On every edge we place one of two stones, black or white. The paper's picture is
+go-stones; the equivalent and more Lean-friendly picture is a bit, $0$ or $1$,
+on each edge --- ``a path passes here'' or ``it does not''.
+
+At each vertex four edges meet (north, south, east, west). Of the $2^4 = 16$
+ways to colour them, only \textbf{six} are legal. The legal six are exactly the
+configurations that conserve stones: the number of black stones entering a
+vertex equals the number leaving. (This is why the model is called
+\emph{six-vertex}.)
+
+\subsection{Weights}
+Each of the six legal local configurations carries a Boltzmann weight. The
+weights depend on the row $i$ through two parameters $a_i, b_i$, and in the
+normalisation BHKW use (their equation 3.9) they are
+\[
+  \omega_1 = \omega_3 = \omega_6 = 1, \qquad
+  \omega_2 = b_i, \qquad \omega_4 = a_i, \qquad \omega_5 = a_i + b_i .
+\]
+Three of the six weights are $1$; the other three are $b_i$, $a_i$, and their
+sum. The weight of an entire lattice decoration is the product of the weights of
+all its vertices.
+
+\paragraph{The free-fermion point.}
+These weights satisfy one algebraic relation that governs everything downstream:
+\[
+  \omega_1\omega_2 + \omega_3\omega_4 - \omega_5\omega_6
+  \;=\; b_i + a_i - (a_i + b_i) \;=\; 0 .
+\]
+This is the \emph{free-fermion point} of the six-vertex model. It is not a
+cosmetic coincidence. It is the reason the whole partition function turns out to
+be a single determinant rather than something more complicated: at this point
+the model is ``solvable by linear algebra''. Every reference paper we read
+leans on exactly this identity, under exactly this name.
+
+\subsection{Boundary conditions encode the partitions}
+To make the infinite row of columns give a \emph{finite} answer we fix the
+behaviour far to the left and far to the right: for columns $j \ll 0$ only one
+vertex type is allowed, and for $j \gg 0$ only one other type. This makes every
+legal decoration differ from a fixed background in only finitely many places, so
+its weight is a finite monomial.
+
+The two partitions enter as conditions on the top and bottom edges of the strip:
+\begin{itemize}[nosep]
+  \item a black stone sits on a \emph{top} edge exactly in the columns dictated
+        by $\mu$;
+  \item a black stone sits on a \emph{bottom} edge exactly in the columns
+        dictated by $\lambda$.
+\end{itemize}
+Concretely, the columns carrying black stones on the boundary are the shifted
+parts $\lambda_j + 1 - j$ (and likewise for $\mu$). This is the standard
+partition-to-Maya-diagram dictionary: a partition becomes a strictly decreasing
+set of occupied positions. For a genuinely finite lattice one does not even need
+the infinite Maya machinery --- a partition inside a bounding box is just a
+binary string, which is what we will use in Lean.
+
+\section{The partition function}
+
+The partition function is the weighted sum over all legal decorations with the
+prescribed boundary:
+\[
+  Z_{\lambda/\mu}(a \mid b) \;=\; \sum_{\text{legal } C} \; \prod_{v \in C} \omega(v).
+\]
+Because of the boundary conditions this is a finite sum of finite monomials in
+$a_1, b_1, \dots, a_n, b_n$, with non-negative integer coefficients. There is no
+analysis here, no limit, no convergence: it is a finite polynomial, computed by a
+finite sum. That is the single most important fact for the formalisation, and it
+is why this layer is the right entry point.
+
+\section{What the theorem says, and why it is plausible}
+
+\subsection{The object on the right}
+The symmetric function $\sk{\lambda}{\mu}(a \mid b)$ is the
+\emph{supersymmetric} skew Schur polynomial in two alphabets. Setting $b = 0$
+recovers the ordinary skew Schur polynomial $\sk{\lambda}{\mu}(a)$. So the
+theorem contains, as its $b = 0$ special case, the familiar statement
+\[
+  Z_{\lambda/\mu}(a \mid 0) \;=\; \sk{\lambda}{\mu}(a_1,\dots,a_n),
+\]
+and this special case is the natural first milestone.
+
+\subsection{The shape of the proof}
+There are two honest ways to see why the lattice sum equals the determinant, and
+the literature uses both. We will choose between them deliberately in the
+companion note; here is the map.
+
+\paragraph{Route A: non-intersecting paths (Lindstr\"om--Gessel--Viennot).}
+Read each black stone as a step of a lattice path. A legal six-vertex decoration
+becomes a family of paths from the bottom boundary (positions $\mu$) to the top
+boundary (positions $\lambda$). The free-fermion condition
+$\omega_1\omega_2 + \omega_3\omega_4 = \omega_5\omega_6$ is precisely what lets
+one resolve the crossings so that the surviving families are
+\emph{non-intersecting}. The Lindstr\"om--Gessel--Viennot lemma then says
+instantly that the weighted sum over non-intersecting families is the
+\emph{determinant} of the one-path weighted sums:
+\[
+  Z_{\lambda/\mu} \;=\; \det\bigl( Z_{(\lambda_i)/(\mu_j)} \bigr)_{i,j}.
+\]
+Each single entry $Z_{(\lambda_i)/(\mu_j)}$ is a one-row quantity, and a short
+generating-function computation identifies it as $\hh_{\lambda_i - \mu_j - i + j}(a\mid b)$,
+the single-row weight series being exactly $\tfrac{1 + z b}{1 - z a}$. That is the
+Jacobi--Trudi determinant, and the theorem falls out. This is Hardt's route
+(his Proposition 5.4 is the six-vertex LGV lemma) and Naprienko's route (his
+Appendix~A).
+
+\paragraph{Route B: commuting transfer matrices (Yang--Baxter).}
+Package one row of the lattice as a linear operator --- the \emph{transfer
+matrix} $A(a_i, b_i)$ --- so that the $n$-row partition function is a matrix
+element of the product $A(a_1,b_1)\cdots A(a_n,b_n)$. The Yang--Baxter equation
+for the six-vertex $R$-matrix implies that transfer matrices with different
+parameters commute. Commutativity forces the partition function to be symmetric
+in the rows and, together with the single-row evaluation, collapses the product
+to the Jacobi--Trudi determinant. This is the route the title of the paper
+advertises, and it is the one that generalises to the ring structure and
+Littlewood--Richardson coefficients (their Theorem 1.6). It is Korff's route and
+the Brubaker--Bump--Friedberg route.
+
+\subsection{A finding worth stating plainly}
+Routes A and B reach the same determinant, but they do \emph{not} cost the same
+in Lean. The Yang--Baxter equation, which Route B treats as the crux, is in
+every source we read either cited to Baxter or dismissed as ``a tedious
+computation whose details we omit''. It is a finite, entrywise check --- not
+deep, but laborious. More to the point:
+\begin{quote}
+\emph{The Yang--Baxter equation is not actually on the critical path to
+Corollary 1.5.} Hardt proves the finite classical case with no Yang--Baxter
+equation at all (Wick's theorem plus a generating-function match). The
+determinant can be reached directly from the free-fermion condition via
+Lindstr\"om--Gessel--Viennot. Yang--Baxter becomes essential only one layer up,
+for the ring structure and Littlewood--Richardson coefficients of Theorem 1.6.
+\end{quote}
+We therefore recommend formalising Corollary 1.5 along Route A, and treating the
+Yang--Baxter check as a separable, optional module that unlocks Theorem 1.6
+rather than as the gate to the first result. The companion note lays out both,
+with Route A as the spine.
+
+\section{Milestones}
+
+\begin{enumerate}[nosep]
+  \item \textbf{$b = 0$, ordinary skew Schur.} Prove
+        $Z_{\lambda/\mu}(a\mid 0) = \sk{\lambda}{\mu}(a)$. The model degenerates
+        to a five-vertex model; the paths are the classical
+        semistandard-tableau paths; LGV gives the determinant. This is pure
+        finite combinatorics and needs almost nothing missing from Mathlib.
+  \item \textbf{Turn on $b$.} Prove the full supersymmetric
+        $Z_{\lambda/\mu}(a\mid b) = \sk{\lambda}{\mu}(a\mid b)$. The only new
+        ingredient is the two-term single-row weight $\tfrac{1+zb}{1-za}$ in
+        place of $\tfrac{1}{1-za}$; the determinant structure is unchanged.
+  \item \textbf{(Later, optional for this plan.)} The Yang--Baxter check and
+        commuting transfer matrices, as the bridge to Theorem 1.6.
+\end{enumerate}
+
+\section{What is known, and what we are really doing}
+
+BHKW themselves flag that for the finite lattice the relation between vertex
+models and skew Schur polynomials is \emph{already known} (their references
+[41,40,4,24,32] --- Zinn-Justin, Brubaker--Bump--Friedberg, Korff, Naprienko).
+So we carry no mathematical novelty risk on this layer. What we are doing is
+turning a result that four or five papers prove ``by a standard argument'' into
+a machine-checked one. The interest is entirely in the formalisation: pinning
+down the finite combinatorial objects, isolating the one laborious check,
+and reusing (or building) the Lindstr\"om--Gessel--Viennot determinant lemma in
+Mathlib.
+
+Two cautions the literature taught us, carried over to the companion note:
+\begin{itemize}[nosep]
+  \item \textbf{Weight-labelling is not standardised.} Which of the six vertices
+        is ``$\omega_5$'' versus ``$\omega_6$'', or ``$c_1$'' versus ``$c_2$'',
+        differs between papers; Aggarwal--Borodin--Petrov--Wheeler even swap
+        $c_1 \leftrightarrow c_2$ mid-paper to match a neighbour. We will fix one
+        convention against BHKW's own figure and never deviate.
+  \item \textbf{Shift $\ne$ second alphabet.} Bump--McNamara--Nakasuji's
+        factorial parameter and BHKW's second alphabet $b$ are
+        \emph{different} generalisation axes. Their machinery is a methodological
+        cousin, not a drop-in. We follow Hardt, whose two-alphabet $[x\mid y]$ is
+        exactly BHKW's $(a\mid b)$ with $x = a$, $y = b$.
+\end{itemize}
+
+\end{document}

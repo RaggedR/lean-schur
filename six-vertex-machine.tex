@@ -1,0 +1,293 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black}
+
+\newcommand{\R}{\mathsf{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Fin}{\mathrm{Fin}}
+\newcommand{\sk}[2]{s_{#1/#2}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\gap}[1]{{\small\textcolor{red!60!black}{[#1]}}}
+
+\theoremstyle{definition}
+\newtheorem{obj}{Object}
+\newtheorem{ob}{Obligation}
+
+\newenvironment{lemblock}[2]% {label}{name}
+  {\par\medskip\noindent\textbf{#1 (\textsc{#2}).}\ \begingroup\itshape}
+  {\endgroup\par}
+
+\title{\bf The finite six-vertex model, as a Lean machine\\[2pt]
+\large The exact lemmas, their types, and how they compose into Corollary 1.5}
+\author{lean-schur \;\textbullet\; Plan 1 obligations}
+\date{8 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This is the halfway document between the English note (\texttt{six-vertex.pdf})
+and Lean code. It states every object and every lemma we intend to verify, with
+a near-Lean signature, its dependencies, a proof strategy, and a Mathlib-gap tag
+\gap{X} keyed to \texttt{unproven.md}. The spine is \textbf{Route A}
+(free-fermion $\Rightarrow$ non-intersecting paths $\Rightarrow$ determinant),
+which reaches Corollary 1.5 without the Yang--Baxter equation. \textbf{Route B}
+(Yang--Baxter $\Rightarrow$ commuting transfer matrices) is a separable module,
+not on the critical path for Cor 1.5, and is what unlocks Theorem 1.6 later.
+Everything is over a single commutative ring of parameters; nothing is analytic.
+\end{abstract}
+
+\tableofcontents
+
+\section{Ground ring and conventions}
+
+\begin{obj}[Parameter ring]
+Fix \code{R : Type} with \code{[CommRing R]} (in practice
+\code{R = MvPolynomial (Fin n $\oplus$ Fin n) $\Z$}, the ring of the $a_i,b_i$,
+or any commutative ring). Fix \code{n : $\N$} and two families
+\code{a b : Fin n $\to$ R}. All weights, partition functions, and determinants
+live in \code{R}. No topology, no limits.
+\end{obj}
+
+\noindent\textbf{Convention lock (do first).} Before any of the below, fix the
+six-vertex weight labelling against BHKW's own figure (their eq.\ 1.13/3.1) and
+never deviate. The unresolved choices are \gap{E1} $\omega_5\!\leftrightarrow\!\omega_6$,
+\gap{E2} $c_1\!\leftrightarrow\!c_2$, \gap{E3} $x\!=\!a,\,y\!=\!b$,
+\gap{E4} $\rho$ vs $\delta$, \gap{E5} column order / which spin is a particle.
+Write one unit test against a small worked example and keep it green.
+
+\section{Layer 0 --- the symmetric functions on the right}
+
+\begin{obj}[Supersymmetric complete homogeneous]
+\code{hsuper : (Fin n $\to$ R) $\to$ (Fin n $\to$ R) $\to$ $\N$ $\to$ R}, defined as
+the $z^k$-coefficient of the formal power series
+$\prod_{i} (1 + z\,b_i)(1 - z\,a_i)^{-1} \in \code{PowerSeries R}$.
+\end{obj}
+
+\begin{lemblock}{Lemma 0.1}{gen-fn}
+$\displaystyle \prod_{i=1}^{n} \frac{1 + z\,b_i}{1 - z\,a_i}
+   = \sum_{k \ge 0} z^k\,\code{hsuper}\,a\,b\,k$ in \code{PowerSeries R},
+and for a single pair, $\code{hsuper}\,(a)\,(b)\,0 = 1$ and
+$\code{hsuper}\,(a)\,(b)\,k = a^{k} + b\,a^{k-1}$ for $k \ge 1$.
+\end{lemblock}
+\emph{Depends on:} nothing. \quad
+\emph{Strategy:} \code{PowerSeries} arithmetic; geometric series
+$(1-za)^{-1} = \sum z^k a^k$; induction on $n$. \quad
+\emph{Mathlib:} \code{PowerSeries} present; \gap{A3}, low risk.
+
+\section{Layer 1 --- the lattice model (finite, decidable)}
+
+\begin{obj}[Edges and local vertices]
+An edge carries a bit \code{Bool} (stone / no stone). A \emph{vertex
+configuration} is the four surrounding edge-bits \code{(W N E S) : Bool$^4$}
+subject to stone conservation \code{W.toNat + N.toNat = E.toNat + S.toNat}; there
+are exactly six. \code{weight : VertexConfig $\to$ Fin n $\to$ R} assigns the six
+weights $\omega_1{=}\omega_3{=}\omega_6{=}1$, $\omega_2{=}b_i$, $\omega_4{=}a_i$,
+$\omega_5{=}a_i{+}b_i$ (locked convention).
+\end{obj}
+
+\begin{obj}[Boundary data from partitions]
+\code{bdry : YoungDiagram $\to$ YoungDiagram $\to$ BoundaryData}, encoding
+$\lambda$ on the bottom vertical edges and $\mu$ on the top vertical edges as the
+occupied columns $\lambda_j + 1 - j$ (resp.\ $\mu_j + 1 - j$), with the fixed
+left/right behaviour that truncates the $\Z$ of columns to a finite window.
+For the finite milestone a partition in a box is just a \code{List Bool} /
+\code{Fin m $\to$ Bool}; the full Maya diagram is \emph{not} needed here.
+\end{obj}
+
+\begin{obj}[Lattice configuration and partition function]
+\code{LatticeConfig n $\lambda$ $\mu$} : an edge-assignment on $[1,n]\times(\text{window})$
+that is locally one of the six at every vertex and matches \code{bdry}. The set is
+\code{Fintype}. The partition function is
+\[
+  \code{Z}\,\lambda\,\mu \;:=\; \sum_{C \,:\, \code{LatticeConfig}\,n\,\lambda\,\mu}\;
+      \prod_{v} \code{weight}\,(C\,v)\,(\text{row }v)\ \in\ \code{R}.
+\]
+\end{obj}
+
+\begin{lemblock}{Lemma 1.1}{finite}
+\code{LatticeConfig n $\lambda$ $\mu$} is a \code{Fintype}, and \code{Z $\lambda$ $\mu$}
+is a well-defined element of \code{R} (a finite sum of monomials).
+\end{lemblock}
+\emph{Depends on:} Object defs. \quad
+\emph{Strategy:} the boundary window is finite and each edge is \code{Bool}; a
+\code{DecidablePred} for local admissibility gives the \code{Fintype} instance.
+\quad \emph{Mathlib:} \code{Fintype}, \code{Finset.sum} present. Routine.
+
+\section{Layer 2 --- Route A: configurations become non-intersecting paths}
+
+This is the spine. The free-fermion condition does all the work.
+
+\begin{lemblock}{Lemma 2.1}{free-fermion}
+The locked weights satisfy $\omega_1\omega_2 + \omega_3\omega_4 - \omega_5\omega_6 = 0$,
+i.e.\ $b_i + a_i - (a_i+b_i) = 0$, for every row $i$.
+\end{lemblock}
+\emph{Depends on:} weight def. \quad \emph{Strategy:} \code{ring}. \quad
+\emph{Mathlib:} trivial. (But it is the hypothesis every later lemma consumes.)
+
+\begin{lemblock}{Lemma 2.2}{paths-bijection}
+There is a weight-preserving bijection between \code{LatticeConfig n $\lambda$ $\mu$}
+and families of lattice paths from the bottom sources (positions of $\mu$) to the
+top sinks (positions of $\lambda$), in which, after resolving each vertex by
+Lemma 2.1, the surviving families are \textbf{non-intersecting}.
+\end{lemblock}
+\emph{Depends on:} 1.1, 2.1. \quad
+\emph{Strategy:} vertex-local --- replace each free-fermion vertex by its
+path-segment picture, using $\omega_1\omega_2+\omega_3\omega_4=\omega_5\omega_6$
+to split the crossing vertex into the two non-crossing resolutions with matching
+weight. This is Naprienko's Prop A.2 (vertex-by-vertex) and Hardt's five-vertex
+path dictionary. \quad
+\emph{Mathlib:} none directly; this is bespoke combinatorics. \gap{A1-free:
+uses only the free-fermion identity, not YBE.}
+
+\begin{lemblock}{Lemma 2.3}{single-path}
+The weighted sum over single paths from source $\mu_j+1-j$ to sink
+$\lambda_i+1-i$ (one row band at a time, product over bands) equals
+$\code{hsuper}\,a\,b\,(\lambda_i - \mu_j - i + j)$.
+\end{lemblock}
+\emph{Depends on:} 0.1, 2.2. \quad
+\emph{Strategy:} a single path's per-row contribution is the two-term series
+$(1+zb_i)/(1-za_i)$ (a horizontal step costs $b_i$ or $a_i$ depending on type;
+Lemma 0.1 single-pair case); multiply over rows to get \code{hsuper}. This is
+Hardt Lemma 4.3. \quad \emph{Mathlib:} \code{PowerSeries}; otherwise bespoke.
+
+\section{Layer 3 --- Route A: the determinant collapse}
+
+\begin{lemblock}{Lemma 3.1}{LGV}
+(Lindstr\"om--Gessel--Viennot.) The weighted sum over non-intersecting path
+families from sources $(s_1,\dots,s_\ell)$ to sinks $(t_1,\dots,t_\ell)$ equals
+$\det\bigl( P(s_j \to t_i) \bigr)_{i,j}$, where $P(s\to t)$ is the single-path
+weighted sum.
+\end{lemblock}
+\emph{Depends on:} a weighted acyclic graph (from 2.2). \quad
+\emph{Strategy:} determinant as signed sum over $S_\ell$ plus a sign-reversing
+involution swapping path crossings; the fixed points are exactly the
+non-intersecting families. \quad
+\emph{Mathlib:} \textbf{status unknown --- resolve first.} \gap{B2}. If absent,
+this is a substantial but standard standalone build (and reusable far beyond this
+project).
+
+\begin{lemblock}{Theorem 3.2}{cor-1.5}
+For partitions $\lambda, \mu$ with $\ell = \max(\ell(\lambda),\ell(\mu))$,
+\[
+  \code{Z}\,\lambda\,\mu
+  \;=\; \det\bigl( \code{hsuper}\,a\,b\,(\lambda_i - \mu_j - i + j) \bigr)_{1\le i,j\le \ell}
+  \;=\; \sk{\lambda}{\mu}(a \mid b).
+\]
+\end{lemblock}
+\emph{Depends on:} 2.2, 2.3, 3.1. \quad
+\emph{Strategy:} 2.2 rewrites \code{Z} as a non-intersecting family sum; 3.1 turns
+it into $\det P(s_j\to t_i)$; 2.3 identifies each entry as \code{hsuper}. The
+final equality to $\sk{\lambda}{\mu}(a\mid b)$ is either \emph{definitional}
+(if we \emph{define} the skew Schur by this determinant, recommended for Plan 1)
+or a bridge to Mathlib's symmetric functions. \quad
+\emph{Mathlib:} \code{Matrix.det} present; abstract Jacobi--Trudi \gap{B1} needed
+only if we insist on matching an independent definition of $\sk{\lambda}{\mu}$.
+
+\section{The \texorpdfstring{$b=0$}{b=0} milestone (do this first)}
+
+Specialise $b \equiv 0$. Then $\omega_2 = 0$: the model is a five-vertex model.
+\begin{itemize}[nosep]
+  \item Lemma 0.1 degenerates to $\sum_k z^k a^k = (1-za)^{-1}$, so
+        $\code{hsuper}\,a\,0\,k = h_k(a)$, the ordinary complete homogeneous.
+  \item Lemma 2.3 gives single-path weight $h_{\lambda_i-\mu_j-i+j}(a)$.
+  \item Theorem 3.2 becomes $\code{Z}\,\lambda\,\mu = \det(h_{\lambda_i-\mu_j-i+j}(a))
+        = \sk{\lambda}{\mu}(a)$: the ordinary skew Schur polynomial, i.e.\ the
+        classical statement ``six-vertex = semistandard-tableau generating
+        function via LGV''.
+\end{itemize}
+Everything above specialises; nothing new is required. This milestone needs only
+Lemmas 0.1, 1.1, 2.1, 2.2, 2.3, 3.1 at $b=0$, and is the recommended first Lean
+target.
+
+\section{Route B (separable module; not on the Cor 1.5 path)}
+
+Build this only for Theorem 1.6 (the ring structure and Littlewood--Richardson
+coefficients), or as an independent confirmation. It is where the Yang--Baxter
+equation lives.
+
+\begin{obj}[R-matrix]
+\code{Rmat : R $\to$ R $\to$ R $\to$ R $\to$ Matrix (Fin 2 $\times$ Fin 2) (Fin 2 $\times$ Fin 2) R},
+the six-vertex $R$-matrix $R(a,b,c,d)$ with entries $a{+}d,\,b{+}c,\,d{-}b,\,a{-}c,\,a{+}b,\,c{+}d$
+(BHKW eq.\ 3.11).
+\end{obj}
+
+\begin{lemblock}{Obligation B.1}{yang-baxter, THE crux check}
+$R_{12}\,R_{13}\,R_{23} = R_{23}\,R_{13}\,R_{12}$ in
+\code{Matrix (Fin 2$^3$) (Fin 2$^3$) R} (BHKW eq.\ 3.8), under the locked
+free-fermion weights.
+\end{lemblock}
+\emph{Depends on:} Rmat def. \quad
+\emph{Strategy:} \emph{finite, mechanical, not conceptual.} Encode the three
+embedded $R_{ij}$ on the $8$-dimensional space, then \code{ext i j;
+simp [Matrix.mul\_apply, \dots]; ring} (or \code{field\_simp; ring} if any
+localisation is used). Every source omits this as ``tedious''; in Lean it is
+exactly the kind of thing \code{ring} discharges. Budget bookkeeping, not
+insight. \gap{A1}.
+
+\begin{obj}[Monodromy and transfer matrices]
+\code{T}, and its block entries \code{A B C D : End (V$^{\otimes n}$)} via
+$T = R_{0n}\cdots R_{01}$ (BHKW eq.\ 3.5--3.6), with the coproduct recursion
+(eq.\ 3.15--3.18).
+\end{obj}
+
+\begin{lemblock}{Obligation B.2}{RTT}
+$R_{12}(\omega,\omega')\,T_{13}(\omega)\,T_{23}(\omega') =
+ T_{23}(\omega')\,T_{13}(\omega)\,R_{12}(\omega,\omega')$ (BHKW eq.\ 3.7).
+\end{lemblock}
+\emph{Depends on:} B.1. \quad \emph{Strategy:} the railroad/train argument ---
+induction over columns, each step one application of B.1. \gap{A2}.
+
+\begin{lemblock}{Obligation B.3}{commuting transfer matrices}
+$A(a_i,b_i)\,A(a_j,b_j) = A(a_j,b_j)\,A(a_i,b_i)$, including for distinct per-row
+pairs $(a_i,b_i)\ne(a_j,b_j)$.
+\end{lemblock}
+\emph{Depends on:} B.2. \quad \emph{Strategy:} extract the $AA$ relation from RTT.
+The distinct-pair case is Korff's Prop 4.15, flagged novel and omitted; its proof
+reduces to vicious/osculating-walker commutativity in Korff-walk (1204.4109).
+\gap{C1}. This is the thinnest point of Route B --- another reason Cor 1.5 should
+go via Route A.
+
+\section{Dependency DAG}
+
+\begin{center}\small\ttfamily
+\begin{verbatim}
+            Route A (spine -> Cor 1.5)                     Route B (module -> Thm 1.6)
+
+  0.1 gen-fn ----+                                   B.1 yang-baxter  [A1, crux check]
+                 |                                         |
+  1.1 finite ----+--> 2.2 paths-bijection                 v
+                 |        ^           |              B.2 RTT (railroad) [A2]
+  2.1 free-ferm -+--------+           |                    |
+                          |           v                    v
+                          +---> 2.3 single-path     B.3 commuting A(a_i,b_i) [C1]
+                                      |                    |
+                 3.1 LGV [B2] --------+                    v
+                          |           |              (symmetry; ring structure;
+                          v           v               Littlewood-Richardson:
+                 3.2 cor-1.5 <--------+               Theorem 1.6, a later plan)
+
+  b=0 milestone = {0.1,1.1,2.1,2.2,2.3,3.1,3.2} with b := 0  (ordinary skew Schur)
+\end{verbatim}
+\end{center}
+
+\section{What to settle before writing code}
+\begin{enumerate}[nosep]
+  \item \textbf{Is LGV \gap{B2} in Mathlib?} If yes, Route A is cheap; if no,
+        build LGV first (reusable, standard).
+  \item \textbf{Define $\sk{\lambda}{\mu}(a\mid b)$ by the determinant} (Theorem
+        3.2's middle term), so the last equality is definitional and abstract
+        Jacobi--Trudi \gap{B1} is avoided for Plan 1.
+  \item \textbf{Lock the weight convention} \gap{E1}--\gap{E5} against BHKW's
+        figure, with a unit test.
+  \item \textbf{Keep Route B separate.} Do not let the Yang--Baxter check
+        \gap{A1} gate the first result; it is a module for Theorem 1.6.
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,17 @@
+name = "leanschur"
+defaultTargets = ["LeanSchur"]
+
+# Pinned to the clean Mathlib release tag v4.32.0 — the final of the
+# v4.32.0-rc1 line the Plan-1 Mathlib reconnaissance (unproven.md §B0 /
+# PLAN-1 §D8) was run against (recon commit afaac56714, 2026-10-23).
+# Every symbol that recon confirmed present is long-stable public API, so the
+# recon table applies to this tag essentially verbatim. Downstream instances
+# (I2–I8) inherit this pin; if a symbol they need is missing, re-verify against
+# v4.32.0 rather than silently bumping.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.32.0"
+
+[[lean_lib]]
+name = "LeanSchur"
