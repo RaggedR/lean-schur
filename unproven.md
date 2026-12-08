@@ -257,3 +257,16 @@ before encoding anything.
   risk is now isolated to the `b ≠ 0` crossing resolution** (Naprienko Prop A.2),
   needed only for M2 (I7), plus the explicit config↔`PathFamily` bijection (I3b).
   See `plans/CONTRACT-I3.md`.
+
+- **2026-12-08 — I4, b=0 slice landed (machine-doc Lemma 2.3).**
+  `singlePathSum_eq_hsuperZ` is machine-checked (`LeanSchur/SixVertex/SinglePath.lean`,
+  sorry-free; axioms `propext, Classical.choice, Quot.sound`). The single-path
+  weighted sum `s → t` equals the Jacobi–Trudi entry `hsuperZ a 0 (t − s)` — i.e.
+  the ordinary complete homogeneous `hₖ(a)` when `s ≤ t`, and `0` when `t < s`
+  (no monotone path). Proof is a weight-preserving `Finset.sum_bij'` between
+  `{paths s → t}` and `finsuppAntidiag univ (t−s)`, with the RHS identified via
+  `PowerSeries.coeff_prod`. **A3 (generating-function `hₙ`) is fully discharged for
+  `b = 0`**: `hₖ(a)` now has both its series definition (I2) and its combinatorial
+  (sum-over-compositions) characterisation, proved equal. No new un-sourced risk;
+  the `b`-correction `(1 + z bᵢ)` is still I7/M2. See `plans/CONTRACT-I4.md`.
+  Next join point is I6 (needs I5/LGV, still open).
